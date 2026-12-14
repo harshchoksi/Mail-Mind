@@ -1,0 +1,20 @@
+# NOTE: written but not executed in the build sandbox (no Docker there). Try `docker compose up --build`.
+services:
+  api:
+    build: .
+    command: python -m mailmind.api            # add --demo to try without an API key
+    env_file: .env
+    environment:
+      API_HOST: 0.0.0.0                        # inside the container; the host port below is localhost-only
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data:/app/data", "./credentials:/app/credentials"]   # run `python -m mailmind.gmail.auth` on the host once first
+    restart: unless-stopped
+  ui:
+    build: .
+    command: streamlit run mailmind/ui/streamlit_app.py --server.port 8501 --server.address 0.0.0.0 --browser.gatherUsageStats false
+    env_file: .env
+    environment:
+      MAILMIND_API_URL: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [api]
+    restart: unless-stopped
